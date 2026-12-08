@@ -53,29 +53,7 @@ public class BonusBlock : MonoBehaviour
         }
     }
 
-    void SpawnPowerUp(PowerUpKind kind)
-    {
-        var go = new GameObject(kind.ToString());
-        go.transform.SetParent(transform.parent);
-        go.transform.position = transform.position;
-        var sprite = kind switch
-        {
-            PowerUpKind.Pepper => PixelArt.Pepper,
-            PowerUpKind.Star => PixelArt.Star,
-            _ => PixelArt.Berry,
-        };
-        // Drawn behind the block so it looks like it comes out of it.
-        PixelArt.AddRenderer(go, sprite, -1);
-        var body = go.AddComponent<Rigidbody2D>();
-        body.bodyType = RigidbodyType2D.Kinematic;
-        body.interpolation = RigidbodyInterpolation2D.Interpolate;
-        // The pepper never moves; without this it could fall asleep and stop reporting the player standing in it.
-        body.sleepMode = RigidbodySleepMode2D.NeverSleep;
-        var box = go.AddComponent<BoxCollider2D>();
-        box.size = new Vector2(0.8f, 0.8f);
-        box.isTrigger = true;
-        go.AddComponent<PowerUp>().Kind = kind;
-    }
+    void SpawnPowerUp(PowerUpKind kind) => PowerUp.Spawn(transform.parent, transform.position, kind);
 
     IEnumerator PopCoin()
     {

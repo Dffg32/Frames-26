@@ -23,6 +23,34 @@ public class PowerUp : MonoBehaviour
     float direction = 1f, verticalSpeed;
     bool rising = true, collected;
 
+    // Creates a power-up at the given position; it rises one tile from there and then moves on its own.
+    // Used by bonus blocks and the admin panel.
+    public static PowerUp Spawn(Transform parent, Vector2 position, PowerUpKind kind)
+    {
+        var go = new GameObject(kind.ToString());
+        go.transform.SetParent(parent);
+        go.transform.position = position;
+        var sprite = kind switch
+        {
+            PowerUpKind.Pepper => PixelArt.Pepper,
+            PowerUpKind.Star => PixelArt.Star,
+            _ => PixelArt.Berry,
+        };
+        // Drawn behind blocks so it looks like it comes out of them.
+        PixelArt.AddRenderer(go, sprite, -1);
+        var body = go.AddComponent<Rigidbody2D>();
+        body.bodyType = RigidbodyType2D.Kinematic;
+        body.interpolation = RigidbodyInterpolation2D.Interpolate;
+        // The pepper never moves; without this it could fall asleep and stop reporting the player standing in it.
+        body.sleepMode = RigidbodySleepMode2D.NeverSleep;
+        var box = go.AddComponent<BoxCollider2D>();
+        box.size = new Vector2(0.8f, 0.8f);
+        box.isTrigger = true;
+        var powerUp = go.AddComponent<PowerUp>();
+        powerUp.Kind = kind;
+        return powerUp;
+    }
+
     void Awake()
     {
         body = GetComponent<Rigidbody2D>();

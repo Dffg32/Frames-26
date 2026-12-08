@@ -197,6 +197,9 @@ public class PlayerController : MonoBehaviour
 
     public Bounds Bounds => col.bounds;
 
+    // 1 when facing right, -1 when facing left.
+    public float Facing => sprite.flipX ? -1f : 1f;
+
     // Bounces up off something stomped (the boss uses this).
     public void Bounce() => body.linearVelocity = new Vector2(body.linearVelocity.x, StompBounce);
 

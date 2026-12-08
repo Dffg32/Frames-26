@@ -35,3 +35,6 @@
 crashlytics-build.properties
 .DS_Store
 Thumbs.db
+
+# Ajustes locales del editor de código
+.vscode/

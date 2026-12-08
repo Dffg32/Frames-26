@@ -5,7 +5,7 @@ en **ASP.NET Core 8**, el framework de servidor de .NET, con base de datos **SQL
 gestionada con **Entity Framework Core**. El juego usa el servidor para las cuentas de usuario,
 para guardar y cargar partidas y para el ranking de puntuaciones.
 
-- Juego: `Assets/`
+- Juego: `Assets/` (ver también [Documentacion_Framework.md](Documentacion_Framework.md))
 - Servidor: `Servidor/`
 
 ## Tabla de evaluación
@@ -29,11 +29,11 @@ El servidor es un proyecto ASP.NET Core con la estructura estándar del framewor
 
 | Archivo / carpeta | Para qué sirve |
 |---|---|
-| [`JuegardoApi.csproj`](Servidor/JuegardoApi.csproj) | Proyecto y dependencias (paquetes NuGet) |
-| [`Program.cs`](Servidor/Program.cs) | Punto de entrada: registra los servicios y monta el pipeline de middleware |
-| [`appsettings.json`](Servidor/appsettings.json) | Configuración: base de datos, JWT, CORS y logs |
-| [`appsettings.Development.json`](Servidor/appsettings.Development.json) | Configuración solo para desarrollo |
-| [`Properties/launchSettings.json`](Servidor/Properties/launchSettings.json) | Perfiles de arranque y puertos |
+| [`JuegardoApi.csproj`](../Servidor/JuegardoApi.csproj) | Proyecto y dependencias (paquetes NuGet) |
+| [`Program.cs`](../Servidor/Program.cs) | Punto de entrada: registra los servicios y monta el pipeline de middleware |
+| [`appsettings.json`](../Servidor/appsettings.json) | Configuración: base de datos, JWT, CORS y logs |
+| [`appsettings.Development.json`](../Servidor/appsettings.Development.json) | Configuración solo para desarrollo |
+| [`Properties/launchSettings.json`](../Servidor/Properties/launchSettings.json) | Perfiles de arranque y puertos |
 | `Controllers/` | Controladores con las rutas de la API |
 | `Models/` | Entidades de la base de datos |
 | `Dtos/` | Datos de entrada y salida de la API, con validaciones |
@@ -42,7 +42,7 @@ El servidor es un proyecto ASP.NET Core con la estructura estándar del framewor
 | `Middleware/` | Middleware propio |
 | `Services/` | Servicios (creación de tokens JWT) |
 
-**Documentación:** [`Servidor/README.md`](Servidor/README.md) explica la estructura carpeta por carpeta, cómo arrancar el servidor, las rutas, el middleware, las migraciones y la seguridad.
+**Documentación:** [`Servidor/README.md`](../Servidor/README.md) explica la estructura carpeta por carpeta, cómo arrancar el servidor, las rutas, el middleware, las migraciones y la seguridad.
 
 ### 1.b) Rutas y controladores (20%)
 
@@ -50,19 +50,19 @@ Tres controladores en `Servidor/Controllers/`, con las rutas definidas mediante 
 
 | Controlador | Rutas |
 |---|---|
-| [`AuthController.cs`](Servidor/Controllers/AuthController.cs) | `POST /api/auth/registro`, `POST /api/auth/login`, `GET /api/auth/yo` |
-| [`PartidasController.cs`](Servidor/Controllers/PartidasController.cs) | `GET /api/partidas`, `GET /api/partidas/{id}`, `POST /api/partidas`, `PUT /api/partidas/{id}`, `DELETE /api/partidas/{id}` |
-| [`PuntuacionesController.cs`](Servidor/Controllers/PuntuacionesController.cs) | `GET /api/puntuaciones?top=10`, `POST /api/puntuaciones` |
+| [`AuthController.cs`](../Servidor/Controllers/AuthController.cs) | `POST /api/auth/registro`, `POST /api/auth/login`, `GET /api/auth/yo` |
+| [`PartidasController.cs`](../Servidor/Controllers/PartidasController.cs) | `GET /api/partidas`, `GET /api/partidas/{id}`, `POST /api/partidas`, `PUT /api/partidas/{id}`, `DELETE /api/partidas/{id}` |
+| [`PuntuacionesController.cs`](../Servidor/Controllers/PuntuacionesController.cs) | `GET /api/puntuaciones?top=10`, `POST /api/puntuaciones` |
 
 ### 1.c) Elementos middleware (5%)
 
 **Middleware propio**, en `Servidor/Middleware/`:
 
-- [`ErrorHandlingMiddleware.cs`](Servidor/Middleware/ErrorHandlingMiddleware.cs): captura cualquier error y devuelve un mensaje genérico sin detalles internos.
-- [`RequestLoggingMiddleware.cs`](Servidor/Middleware/RequestLoggingMiddleware.cs): registra cada petición con su método, ruta, código de respuesta y tiempo.
-- [`SecurityHeadersMiddleware.cs`](Servidor/Middleware/SecurityHeadersMiddleware.cs): añade cabeceras de seguridad a todas las respuestas.
+- [`ErrorHandlingMiddleware.cs`](../Servidor/Middleware/ErrorHandlingMiddleware.cs): captura cualquier error y devuelve un mensaje genérico sin detalles internos.
+- [`RequestLoggingMiddleware.cs`](../Servidor/Middleware/RequestLoggingMiddleware.cs): registra cada petición con su método, ruta, código de respuesta y tiempo.
+- [`SecurityHeadersMiddleware.cs`](../Servidor/Middleware/SecurityHeadersMiddleware.cs): añade cabeceras de seguridad a todas las respuestas.
 
-**Middleware del framework**, configurado en [`Program.cs`](Servidor/Program.cs): CORS, rate limiting (límite de intentos), autenticación JWT, autorización, HSTS y redirección a HTTPS.
+**Middleware del framework**, configurado en [`Program.cs`](../Servidor/Program.cs): CORS, rate limiting (límite de intentos), autenticación JWT, autorización, HSTS y redirección a HTTPS.
 
 ### 1.d) Migraciones de bases de datos (5%)
 
@@ -71,7 +71,7 @@ Migraciones generadas con la herramienta del framework (`dotnet ef migrations ad
 1. **`CrearUsuariosYPartidas`**: crea las tablas `Usuarios` y `Partidas`.
 2. **`AnadirPuntuaciones`**: añade la tabla `Puntuaciones` para el ranking.
 
-- **Modelo:** [`Data/JuegardoDbContext.cs`](Servidor/Data/JuegardoDbContext.cs) define las tablas, relaciones e índices, y `Models/` las entidades.
+- **Modelo:** [`Data/JuegardoDbContext.cs`](../Servidor/Data/JuegardoDbContext.cs) define las tablas, relaciones e índices, y `Models/` las entidades.
 - **Aplicación:** el servidor aplica las migraciones pendientes al arrancar (`Database.Migrate()` en `Program.cs`).
 - **Herramienta:** `dotnet-ef` está instalada como herramienta local en `Servidor/.config/dotnet-tools.json`.
 
@@ -106,14 +106,14 @@ Consultas hechas con Entity Framework Core (LINQ) desde los controladores:
   | `409 Conflict` | Usuario repetido o límite de partidas |
   | `429 Too Many Requests` | Demasiados intentos |
 
-- **Cliente:** el juego consume la API desde [`Assets/Scripts/ApiClient.cs`](Assets/Scripts/ApiClient.cs).
+- **Cliente:** el juego consume la API desde [`Assets/Scripts/Network/ApiClient.cs`](../Assets/Scripts/Network/ApiClient.cs).
 
 ### 1.g) Securización de la aplicación (20%)
 
 | Medida | Dónde |
 |---|---|
 | Contraseñas guardadas como hash PBKDF2 con sal, nunca en texto plano | `AuthController.cs` (`PasswordHasher`) |
-| Autenticación con tokens JWT firmados (HMAC-SHA256) que caducan a las 2 horas | [`Services/TokenService.cs`](Servidor/Services/TokenService.cs), `Program.cs` |
+| Autenticación con tokens JWT firmados (HMAC-SHA256) que caducan a las 2 horas | [`Services/TokenService.cs`](../Servidor/Services/TokenService.cs), `Program.cs` |
 | Rutas protegidas: hay que iniciar sesión para guardar o puntuar | `[Authorize]` en los controladores |
 | Cada usuario solo puede ver y modificar sus propias partidas | `PartidasController.cs` (filtra por el usuario del token) |
 | Validación de todos los datos de entrada (longitudes, caracteres, rangos) | `Servidor/Dtos/` |

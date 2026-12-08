@@ -3,15 +3,16 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using static TextDrawing;
 
-// The menu shown over the frozen level: play, saved games and the ranking.
+// The menu shown over the frozen level: play, saved games, the ranking and quit.
 // Saved games and scores live on the server, so GUARDADO asks you to log in or register first.
+// Logging in as the admin (see AdminMode) skips the server and opens the admin panel instead.
 // Arrows / W-S to choose, ENTER to accept, ESC to go back, TAB to switch between text fields.
 // Options can also be clicked.
 public class MainMenu : MonoBehaviour
 {
     enum Page { Main, Account, Save, Ranking }
 
-    static readonly string[] MainOptions = { "JUGAR", "GUARDADO", "RANKING" };
+    static readonly string[] MainOptions = { "JUGAR", "GUARDADO", "RANKING", "SALIR" };
     static readonly string[] AccountOptions = { "INICIAR SESIÓN", "REGISTRARSE", "VOLVER" };
     static readonly string[] SaveOptions = { "GUARDAR PARTIDA", "CARGAR PARTIDA", "CERRAR SESIÓN", "VOLVER" };
     static readonly string[] RankingOptions = { "VOLVER" };
@@ -80,11 +81,18 @@ public class MainMenu : MonoBehaviour
             case Page.Main:
                 if (option == 0) Game.Instance.StartNewGame();
                 else if (option == 1) OpenPage(ApiClient.LoggedIn ? Page.Save : Page.Account, 0);
-                else OpenPage(Page.Ranking, 0);
+                else if (option == 2) OpenPage(Page.Ranking, 0);
+                else Quit();
                 break;
 
             case Page.Account:
-                if (option == 0) Run(ApiClient.Login(userField, passwordField, OnLoggedIn));
+                // The admin's credentials never go to the server: they open the admin panel instead.
+                if (option == 0 && AdminMode.TryLogin(userField, passwordField))
+                {
+                    passwordField = "";
+                    Game.Instance.StartAsAdmin();
+                }
+                else if (option == 0) Run(ApiClient.Login(userField, passwordField, OnLoggedIn));
                 else if (option == 1) Run(ApiClient.Register(userField, passwordField, OnLoggedIn));
                 else OpenPage(Page.Main, 1);
                 break;
@@ -106,6 +114,16 @@ public class MainMenu : MonoBehaviour
                 OpenPage(Page.Main, 2);
                 break;
         }
+    }
+
+    // Closes the game. In the editor, where Application.Quit does nothing, it stops play mode instead.
+    static void Quit()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     void SaveGame()
@@ -259,7 +277,10 @@ public class MainMenu : MonoBehaviour
         }
 
         var status = new GUIStyle(baseStyle) { alignment = TextAnchor.MiddleCenter, fontSize = baseStyle.fontSize * 4 / 5 };
-        var statusRect = new Rect(0, optionsTop + options.Length * height + 8, Screen.width, height);
+        // Under the options; on the ranking page the options are at the bottom, so the message goes in
+        // the (still empty) space for the list instead of over the help text.
+        float statusY = page == Page.Ranking ? Screen.height * 0.45f : optionsTop + options.Length * height + 8;
+        var statusRect = new Rect(0, statusY, Screen.width, height);
         if (Busy) Shadowed(statusRect, "Conectando con el servidor...", status, Gold);
         else if (notice != null && Time.unscaledTime < noticeUntil) Shadowed(statusRect, notice, status, noticeColor);
 

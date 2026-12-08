@@ -25,6 +25,7 @@ public class Game : MonoBehaviour
     // Shown under the end-of-game message: whether the score reached the online ranking.
     string rankingNotice;
     MainMenu menu;
+    AdminPanel adminPanel;
     int levelWidth;
     Transform level;
     PlayerController player;
@@ -51,6 +52,7 @@ public class Game : MonoBehaviour
     {
         Instance = this;
         Slippery = new PhysicsMaterial2D("Slippery") { friction = 0f, bounciness = 0f };
+        PixelArt.Prewarm();
 
         cam = Camera.main;
         if (cam == null)
@@ -64,6 +66,7 @@ public class Game : MonoBehaviour
         cam.clearFlags = CameraClearFlags.SolidColor;
 
         menu = gameObject.AddComponent<MainMenu>();
+        adminPanel = gameObject.AddComponent<AdminPanel>();
         ShowMenu();
     }
 
@@ -96,9 +99,72 @@ public class Game : MonoBehaviour
         ? new SaveData { nivel = currentLevel, puntos = score, monedas = coins, vidas = lives }
         : null;
 
+    // ---------------------------------------------------------------- admin mode (see AdminPanel)
+
+    public bool InMenu => state == State.Menu;
+    public int CurrentWorld => currentLevel;
+    public int Score => score;
+    public int Coins => coins;
+    public int Lives => lives;
+
+    // After the admin login: back to the game in progress (or a new one) with the panel open.
+    public void StartAsAdmin()
+    {
+        var progress = CurrentProgress;
+        if (progress != null) ContinueFrom(progress);
+        else StartNewGame();
+        adminPanel.Show();
+    }
+
+    // Where the admin's power-ups and enemies appear: `distance` tiles in front of the player.
+    bool AheadOfPlayer(float distance, float height, out Vector2 position)
+    {
+        position = default;
+        if (state != State.Playing || player == null) return false;
+        var feet = (Vector2)player.transform.position;
+        position = new Vector2(feet.x + player.Facing * distance, feet.y + height);
+        return true;
+    }
+
+    public void AdminSpawnPowerUp(PowerUpKind kind)
+    {
+        if (AheadOfPlayer(2.5f, 0.5f, out var pos)) PowerUp.Spawn(level, pos, kind);
+    }
+
+    public void AdminSpawnEnemy(EnemyKind kind)
+    {
+        bool flying = kind == EnemyKind.Bat || kind == EnemyKind.Ghost;
+        if (AheadOfPlayer(4f, flying ? 2.5f : 0.7f, out var pos)) SpawnEnemy(pos, kind);
+    }
+
+    public void AdminDefeatEnemies()
+    {
+        foreach (var enemy in FindObjectsByType<Enemy>())
+            if (!enemy.IsDead) enemy.Kill();
+    }
+
+    // Starts that world from its beginning, keeping points, coins and lives.
+    public void AdminGoToWorld(int world)
+    {
+        Time.timeScale = 1f;
+        ContinueFrom(new SaveData { nivel = world, puntos = score, monedas = coins, vidas = lives });
+    }
+
+    public void AdminChangeScore(int delta) => score = Mathf.Max(0, score + delta);
+    public void AdminChangeCoins(int delta) => coins = Mathf.Max(0, coins + delta);
+    public void AdminChangeLives(int delta) => lives = Mathf.Clamp(lives + delta, 1, 99);
+
+    // ----------------------------------------------------------------
+
     // When a game ends, logged-in players send their score to the online ranking.
+    // Not in admin mode: those points could have been changed from the panel.
     void SubmitScore()
     {
+        if (AdminMode.Active)
+        {
+            rankingNotice = "Modo administrador: la puntuación no va al ranking";
+            return;
+        }
         if (!ApiClient.LoggedIn)
         {
             rankingNotice = "Inicia sesión en GUARDADO para salir en el ranking";
@@ -286,11 +352,12 @@ public class Game : MonoBehaviour
         if (state == State.Menu) return;
 
         var style = TextDrawing.BaseStyle();
-        TextDrawing.Shadowed(new Rect(20, 10, 900, 60), $"MUNDO {currentLevel}    PUNTOS {score:000000}    MONEDAS {coins:00}    VIDAS {lives}", style);
-        if (ApiClient.LoggedIn)
+        TextDrawing.Shadowed(new Rect(20, 10, Screen.width - 40, 60), $"MUNDO {currentLevel}    PUNTOS {score:000000}    MONEDAS {coins:00}    VIDAS {lives}", style);
+        if (AdminMode.Active || ApiClient.LoggedIn)
         {
             var right = new GUIStyle(style) { alignment = TextAnchor.UpperRight, fontSize = style.fontSize * 3 / 4 };
-            TextDrawing.Shadowed(new Rect(0, 14, Screen.width - 20, 60), ApiClient.UserName, right);
+            if (AdminMode.Active) TextDrawing.Shadowed(new Rect(0, 14, Screen.width - 20, 60), "ADMIN", right, TextDrawing.Gold);
+            else TextDrawing.Shadowed(new Rect(0, 14, Screen.width - 20, 60), ApiClient.UserName, right);
         }
 
         var center = new GUIStyle(style) { alignment = TextAnchor.MiddleCenter, fontSize = style.fontSize * 3 / 2 };
